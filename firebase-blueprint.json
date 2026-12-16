@@ -1,0 +1,1323 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and RBAC role record for Motionexa OS.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ceo", "operations", "editor", "client"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "invited", "suspended"]
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "companyName", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Prospective brand or business tracked by the AI Sales Agent and Leads CRM.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "businessEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "industry": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "contactName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "leadScore": {
+          "type": "number"
+        },
+        "researchNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "outreachStatus": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "RESEARCHED",
+            "QUALIFIED",
+            "MESSAGE READY",
+            "APPROVED",
+            "CONTACTED",
+            "REPLIED",
+            "INTERESTED",
+            "CONVERTED",
+            "NOT INTERESTED"
+          ]
+        },
+        "outreachChannel": {
+          "type": "string",
+          "enum": ["none", "email", "instagram", "both"]
+        },
+        "draftEmailSubject": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "draftEmailBody": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "draftInstagramDm": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "unsubscribed": {
+          "type": "boolean"
+        },
+        "lastContactDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "nextFollowUpDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "brandName",
+        "website",
+        "instagramUrl",
+        "businessEmail",
+        "industry",
+        "contactName",
+        "leadScore",
+        "researchNotes",
+        "outreachStatus",
+        "outreachChannel",
+        "draftEmailSubject",
+        "draftEmailBody",
+        "draftInstagramDm",
+        "unsubscribed",
+        "lastContactDate",
+        "nextFollowUpDate",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Agency client profile and engagement agreement terms.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "serviceRequested": {
+          "type": "string",
+          "enum": [
+            "Video Editing",
+            "Short-Form Content",
+            "Long-Form Video",
+            "Graphic Design",
+            "Content Repurposing",
+            "Full Retainer"
+          ]
+        },
+        "numberOfVideos": {
+          "type": "number"
+        },
+        "videoDuration": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "editingRequirements": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "referenceLinks": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "agreedPrice": {
+          "type": "number"
+        },
+        "revisionLimit": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["onboarding", "active", "paused", "completed", "archived"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "clientName",
+        "email",
+        "company",
+        "serviceRequested",
+        "numberOfVideos",
+        "videoDuration",
+        "editingRequirements",
+        "referenceLinks",
+        "deadline",
+        "agreedPrice",
+        "revisionLimit",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Creative production project record tracking requirements, assignment, status, and payment state.",
+      "type": "object",
+      "properties": {
+        "projectCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "editorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": [
+            "Video Editing",
+            "Short-Form Content",
+            "Long-Form Video",
+            "Graphic Design",
+            "Content Repurposing"
+          ]
+        },
+        "numberOfVideos": {
+          "type": "number"
+        },
+        "videoDuration": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "editingRequirements": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "referenceLinks": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "rawFootageLinks": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deadline": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "agreedPrice": {
+          "type": "number"
+        },
+        "editorPayout": {
+          "type": "number"
+        },
+        "revisionLimit": {
+          "type": "number"
+        },
+        "revisionsUsed": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "PAYMENT PENDING",
+            "READY FOR ASSIGNMENT",
+            "ASSIGNED",
+            "IN PROGRESS",
+            "SUBMITTED",
+            "QUALITY CHECK",
+            "REVISION REQUIRED",
+            "PREVIEW SENT",
+            "CLIENT APPROVAL",
+            "COMPLETED",
+            "CANCELLED"
+          ]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "pending", "paid"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectCode",
+        "title",
+        "clientId",
+        "clientUid",
+        "clientName",
+        "editorUid",
+        "serviceType",
+        "numberOfVideos",
+        "videoDuration",
+        "editingRequirements",
+        "referenceLinks",
+        "rawFootageLinks",
+        "deadline",
+        "agreedPrice",
+        "editorPayout",
+        "revisionLimit",
+        "revisionsUsed",
+        "status",
+        "paymentStatus",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiAgent": {
+      "title": "AiAgent",
+      "description": "Configuration and pause/activate control record for each Motionexa OS AI agent.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slug": {
+          "type": "string",
+          "enum": [
+            "sales",
+            "client_management",
+            "editor_hiring",
+            "project_management",
+            "notifications",
+            "ceo_assistant"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "disconnected"]
+        },
+        "integrationState": {
+          "type": "string",
+          "enum": ["stage1_manual_queue", "disconnected", "connected"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tasksCompleted": {
+          "type": "number"
+        },
+        "lastActionSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "status",
+        "integrationState",
+        "description",
+        "tasksCompleted",
+        "lastActionSummary",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable business event and audit log record.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["ceo", "operations", "editor", "client"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["lead", "client", "project", "agent", "settings", "auth", "finance"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "category", "action", "details", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app notification alert directed to a specific user.",
+      "type": "object",
+      "properties": {
+        "recipientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "urgent"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["recipientUid", "title", "message", "severity", "read", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "CEO-configurable agency defaults, watermark rules, and integration states.",
+      "type": "object",
+      "properties": {
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "companyEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "watermarkText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "watermarkPosition": {
+          "type": "string",
+          "enum": ["top-left", "top-right", "bottom-left", "bottom-right", "center"]
+        },
+        "watermarkOpacity": {
+          "type": "number"
+        },
+        "watermarkSize": {
+          "type": "number"
+        },
+        "defaultRevisionLimit": {
+          "type": "number"
+        },
+        "defaultTurnaroundDays": {
+          "type": "number"
+        },
+        "monthlyOperatingExpenses": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "INR", "EUR", "GBP"]
+        },
+        "emailProviderStatus": {
+          "type": "string",
+          "enum": ["disconnected", "configured"]
+        },
+        "instagramApiStatus": {
+          "type": "string",
+          "enum": ["disconnected", "configured"]
+        },
+        "razorpayStatus": {
+          "type": "string",
+          "enum": ["disconnected", "test_mode", "live"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "companyName",
+        "companyEmail",
+        "watermarkText",
+        "watermarkPosition",
+        "watermarkOpacity",
+        "watermarkSize",
+        "defaultRevisionLimit",
+        "defaultTurnaroundDays",
+        "monthlyOperatingExpenses",
+        "currency",
+        "emailProviderStatus",
+        "instagramApiStatus",
+        "razorpayStatus",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Public website contact, quote request, or careers application submission.",
+      "type": "object",
+      "properties": {
+        "inquiryType": {
+          "type": "string",
+          "enum": ["contact", "project_quote", "career_application"]
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "companyOrPortfolio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "serviceOrRole": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "converted", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inquiryType",
+        "fullName",
+        "email",
+        "companyOrPortfolio",
+        "serviceOrRole",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentTask": {
+      "title": "AgentTask",
+      "description": "Immutable AI agent execution log tracking prompt/output summaries, token usage, retry attempts, and errors.",
+      "type": "object",
+      "properties": {
+        "agentSlug": {
+          "type": "string",
+          "enum": [
+            "sales",
+            "client_management",
+            "editor_hiring",
+            "project_management",
+            "notifications",
+            "ceo_assistant"
+          ]
+        },
+        "actionType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed", "blocked_paused", "awaiting_approval"]
+        },
+        "inputSummary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "outputSummary": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "modelUsed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "promptTokens": {
+          "type": "number"
+        },
+        "outputTokens": {
+          "type": "number"
+        },
+        "totalTokens": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "triggeredByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "triggeredByRole": {
+          "type": "string",
+          "enum": ["ceo", "operations", "editor", "client"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "agentSlug",
+        "actionType",
+        "status",
+        "inputSummary",
+        "outputSummary",
+        "modelUsed",
+        "promptTokens",
+        "outputTokens",
+        "totalTokens",
+        "durationMs",
+        "attempts",
+        "errorMessage",
+        "triggeredByUid",
+        "triggeredByRole",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentApproval": {
+      "title": "AgentApproval",
+      "description": "Human-in-the-loop CEO approval request created by an AI agent before executing sensitive actions.",
+      "type": "object",
+      "properties": {
+        "agentSlug": {
+          "type": "string",
+          "enum": [
+            "sales",
+            "client_management",
+            "editor_hiring",
+            "project_management",
+            "notifications",
+            "ceo_assistant"
+          ]
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "send_email_outreach",
+            "send_instagram_dm",
+            "approve_editor_hire",
+            "assign_editor",
+            "create_client_quote",
+            "release_editor_payout",
+            "release_final_files",
+            "send_notification_alert"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "targetCollection": {
+          "type": "string",
+          "enum": [
+            "leads",
+            "clients",
+            "projects",
+            "inquiries",
+            "notifications",
+            "users",
+            "prospectResearch",
+            "editorCandidates",
+            "editorApplications",
+            "outreachMessages"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payloadPreview": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "executed"]
+        },
+        "decisionNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "requestedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "decidedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "agentSlug",
+        "actionType",
+        "title",
+        "summary",
+        "targetCollection",
+        "targetId",
+        "payloadPreview",
+        "status",
+        "decisionNote",
+        "requestedByUid",
+        "decidedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResearchJob": {
+      "title": "ResearchJob",
+      "description": "CEO-configured manual or scheduled internet research job for Client Discovery or Editor Recruitment.",
+      "type": "object",
+      "properties": {
+        "jobType": { "type": "string", "enum": ["client_discovery", "editor_recruitment"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "targetIndustry": { "type": "string", "maxLength": 120 },
+        "targetCountry": { "type": "string", "maxLength": 80 },
+        "requiredSkills": { "type": "string", "maxLength": 300 },
+        "budgetRange": { "type": "string", "maxLength": 100 },
+        "experienceLevel": { "type": "string", "maxLength": 60 },
+        "availabilityRequirement": { "type": "string", "maxLength": 100 },
+        "targetQuantity": { "type": "number" },
+        "scheduleCadence": { "type": "string", "enum": ["manual", "daily", "weekly"] },
+        "status": { "type": "string", "enum": ["active", "paused", "running", "completed", "failed"] },
+        "providerUsed": { "type": "string", "maxLength": 80 },
+        "queriesExecuted": { "type": "string", "maxLength": 1500 },
+        "lastRunAt": { "type": "string", "maxLength": 40 },
+        "nextRunAt": { "type": "string", "maxLength": 40 },
+        "resultsFoundCount": { "type": "number" },
+        "duplicatesSkippedCount": { "type": "number" },
+        "lastSummary": { "type": "string", "maxLength": 1500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobType", "title", "targetIndustry", "targetCountry", "requiredSkills", "budgetRange",
+        "experienceLevel", "availabilityRequirement", "targetQuantity", "scheduleCadence", "status",
+        "providerUsed", "queriesExecuted", "lastRunAt", "nextRunAt", "resultsFoundCount",
+        "duplicatesSkippedCount", "lastSummary", "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ResearchSource": {
+      "title": "ResearchSource",
+      "description": "Publicly accessible web source URL and metadata collected during an internet research job.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobType": { "type": "string", "enum": ["client_discovery", "editor_recruitment"] },
+        "queryUsed": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "provider": { "type": "string", "enum": ["tavily_free", "firecrawl_keyless", "public_open_index", "gemini_google_search"] },
+        "sourceUrl": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "maxLength": 240 },
+        "snippet": { "type": "string", "maxLength": 1200 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "fetchedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobId", "jobType", "queryUsed", "provider", "sourceUrl", "domain",
+        "title", "snippet", "publishedDate", "fetchedAt", "createdBy", "createdAt"
+      ]
+    },
+    "ProspectResearch": {
+      "title": "ProspectResearch",
+      "description": "Evidence-backed client prospect discovered from real public internet sources with transparent scoring and verification.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "website": { "type": "string", "maxLength": 400 },
+        "normalizedDomain": { "type": "string", "maxLength": 200 },
+        "industry": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "publicSocialLinks": { "type": "string", "maxLength": 1000 },
+        "contentOpportunities": { "type": "string", "maxLength": 1500 },
+        "publicContactEmail": { "type": "string", "maxLength": 200 },
+        "contactVerificationStatus": { "type": "string", "enum": ["verified_public", "unverified", "unavailable"] },
+        "score": { "type": "number" },
+        "scoreCriteriaBreakdown": { "type": "string", "maxLength": 1000 },
+        "suitabilityReason": { "type": "string", "maxLength": 1500 },
+        "missingInformation": { "type": "string", "maxLength": 800 },
+        "draftEmailSubject": { "type": "string", "maxLength": 200 },
+        "draftEmailBody": { "type": "string", "maxLength": 3000 },
+        "draftInstagramDm": { "type": "string", "maxLength": 1500 },
+        "sourceUrl": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "evidenceSummary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "confidenceLevel": { "type": "string", "enum": ["high", "medium", "low"] },
+        "aiAssessment": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "researchStatus": { "type": "string", "enum": ["new", "reviewed", "promoted_to_crm", "approval_queued", "archived"] },
+        "promotedLeadId": { "type": "string", "maxLength": 128 },
+        "researchedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobId", "businessName", "website", "normalizedDomain", "industry", "country",
+        "publicSocialLinks", "contentOpportunities", "publicContactEmail", "contactVerificationStatus",
+        "score", "scoreCriteriaBreakdown", "suitabilityReason", "missingInformation",
+        "draftEmailSubject", "draftEmailBody", "draftInstagramDm", "sourceUrl", "evidenceSummary",
+        "confidenceLevel", "aiAssessment", "researchStatus", "promotedLeadId", "researchedAt",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "EditorCandidate": {
+      "title": "EditorCandidate",
+      "description": "Evidence-backed public video editor or motion designer discovered from permitted public portfolios and showreels.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "portfolioUrl": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "normalizedPortfolioKey": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "sourcePlatform": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "publicContact": { "type": "string", "maxLength": 200 },
+        "contactVerificationStatus": { "type": "string", "enum": ["verified_public", "unverified", "unavailable"] },
+        "verifiedSkills": { "type": "string", "maxLength": 600 },
+        "editingStyles": { "type": "string", "maxLength": 600 },
+        "experienceLevel": { "type": "string", "maxLength": 80 },
+        "availability": { "type": "string", "maxLength": 120 },
+        "expectedRate": { "type": "string", "maxLength": 120 },
+        "score": { "type": "number" },
+        "evaluationCriteria": { "type": "string", "maxLength": 1200 },
+        "comparisonNotes": { "type": "string", "maxLength": 1500 },
+        "recruitmentInviteDraft": { "type": "string", "maxLength": 2500 },
+        "sourceUrl": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "evidenceSummary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "confidenceLevel": { "type": "string", "enum": ["high", "medium", "low"] },
+        "aiAssessment": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "researchStatus": {
+          "type": "string",
+          "enum": [
+            "discovered", "shortlisted", "invited", "applied", "interview",
+            "test_edit", "approval_queued", "approved_for_hire", "rejected"
+          ]
+        },
+        "researchedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "jobId", "fullName", "portfolioUrl", "normalizedPortfolioKey", "sourcePlatform",
+        "publicContact", "contactVerificationStatus", "verifiedSkills", "editingStyles",
+        "experienceLevel", "availability", "expectedRate", "score", "evaluationCriteria",
+        "comparisonNotes", "recruitmentInviteDraft", "sourceUrl", "evidenceSummary",
+        "confidenceLevel", "aiAssessment", "researchStatus", "researchedAt",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "EditorApplication": {
+      "title": "EditorApplication",
+      "description": "Direct application submitted by a prospective video editor through the Motionexa recruitment form.",
+      "type": "object",
+      "properties": {
+        "candidateId": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "portfolioUrl": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "showreelUrl": { "type": "string", "maxLength": 400 },
+        "softwareSkills": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "editingStyles": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "yearsExperience": { "type": "number" },
+        "availabilityHoursPerWeek": { "type": "number" },
+        "expectedRate": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "timezone": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "stage": {
+          "type": "string",
+          "enum": ["submitted", "screening", "test_edit", "interview", "recommended", "hired", "rejected"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "candidateId", "fullName", "email", "portfolioUrl", "showreelUrl", "softwareSkills",
+        "editingStyles", "yearsExperience", "availabilityHoursPerWeek", "expectedRate",
+        "timezone", "notes", "stage", "createdAt", "updatedAt"
+      ]
+    },
+    "RecruitmentActivity": {
+      "title": "RecruitmentActivity",
+      "description": "Immutable recruitment audit log tracking editor sourcing, screening, test edits, and CEO approval steps.",
+      "type": "object",
+      "properties": {
+        "candidateId": { "type": "string", "maxLength": 128 },
+        "applicationId": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["ceo", "operations", "editor", "client"] },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "discovery", "shortlisted", "invite_drafted", "application_received",
+            "test_edit", "interview", "approval_queued", "approved", "rejected"
+          ]
+        },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "sourceUrl": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "candidateId", "applicationId", "actorUid", "actorName", "actorRole",
+        "eventType", "summary", "sourceUrl", "createdAt"
+      ]
+    },
+    "OutreachMessage": {
+      "title": "OutreachMessage",
+      "description": "Unified Email (Gmail API) and Instagram Messaging (Meta Graph API) conversation, AI draft, CEO approval state, and delivery record.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["email", "instagram"] },
+        "direction": { "type": "string", "enum": ["outbound", "inbound"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft", "pending_approval", "approved", "sent",
+            "delivered", "replied", "failed", "received", "suppressed"
+          ]
+        },
+        "threadId": { "type": "string", "maxLength": 160 },
+        "providerMessageId": { "type": "string", "maxLength": 200 },
+        "fromAddress": { "type": "string", "maxLength": 200 },
+        "toAddress": { "type": "string", "maxLength": 200 },
+        "recipientName": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 240 },
+        "body": { "type": "string", "maxLength": 4000 },
+        "linkedEntityType": {
+          "type": "string",
+          "enum": ["none", "lead", "client", "editor_candidate", "editor_application"]
+        },
+        "linkedEntityId": { "type": "string", "maxLength": 128 },
+        "linkedEntityLabel": { "type": "string", "maxLength": 160 },
+        "approvalStatus": { "type": "string", "enum": ["not_required", "pending", "approved", "rejected"] },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "aiGenerated": { "type": "boolean" },
+        "followUpDueDate": { "type": "string", "maxLength": 40 },
+        "windowExpiresAt": { "type": "string", "maxLength": 40 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "sentOrReceivedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "channel", "direction", "status", "threadId", "providerMessageId",
+        "fromAddress", "toAddress", "recipientName", "subject", "body",
+        "linkedEntityType", "linkedEntityId", "linkedEntityLabel",
+        "approvalStatus", "approvedByUid", "idempotencyKey", "aiGenerated",
+        "followUpDueDate", "windowExpiresAt", "errorMessage", "sentOrReceivedAt",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "SuppressionEntry": {
+      "title": "SuppressionEntry",
+      "description": "Unsubscribe and do-not-contact registry enforced before any Gmail or Instagram outreach dispatch.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["email", "instagram", "all"] },
+        "identifier": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "reason": { "type": "string", "enum": ["unsubscribe_reply", "manual_ceo", "bounce", "platform_restriction"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "addedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channel", "identifier", "reason", "notes", "addedByUid", "createdAt"]
+    },
+    "AutomationControl": {
+      "title": "AutomationControl",
+      "description": "Persistent CEO-controlled server-side automation state, daily limits, outreach permissions, and live metrics per Motionexa module. Defaults to OFF until manually activated by the CEO.",
+      "type": "object",
+      "properties": {
+        "moduleKey": { "type": "string", "enum": ["leads", "hiring", "client_communication", "project_management"] },
+        "status": { "type": "string", "enum": ["OFF", "STARTING", "RUNNING"] },
+        "enabled": { "type": "boolean" },
+        "autoSendGmail": { "type": "boolean" },
+        "allowInstagramReplies": { "type": "boolean" },
+        "dailyResearchLimit": { "type": "number" },
+        "dailyOutreachLimit": { "type": "number" },
+        "minQualifyScore": { "type": "number" },
+        "intervalMinutes": { "type": "number" },
+        "targetIndustry": { "type": "string", "maxLength": 120 },
+        "targetCountry": { "type": "string", "maxLength": 80 },
+        "requiredSkills": { "type": "string", "maxLength": 300 },
+        "lastRunAt": { "type": "string", "maxLength": 40 },
+        "nextRunAt": { "type": "string", "maxLength": 40 },
+        "lastSummary": { "type": "string", "maxLength": 1000 },
+        "lastError": { "type": "string", "maxLength": 500 },
+        "leadsDiscovered": { "type": "number" },
+        "qualifiedLeadsAdded": { "type": "number" },
+        "outreachSent": { "type": "number" },
+        "repliesReceived": { "type": "number" },
+        "editorsDiscovered": { "type": "number" },
+        "applicationsReceived": { "type": "number" },
+        "failedTasksCount": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "moduleKey", "status", "enabled", "autoSendGmail", "allowInstagramReplies",
+        "dailyResearchLimit", "dailyOutreachLimit", "minQualifyScore", "intervalMinutes",
+        "targetIndustry", "targetCountry", "requiredSkills", "lastRunAt", "nextRunAt",
+        "lastSummary", "lastError", "leadsDiscovered", "qualifiedLeadsAdded",
+        "outreachSent", "repliesReceived", "editorsDiscovered", "applicationsReceived",
+        "failedTasksCount", "updatedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "AutomationRun": {
+      "title": "AutomationRun",
+      "description": "Immutable execution audit log for manual start, scheduled tick, and manual stop events across Motionexa automation modules.",
+      "type": "object",
+      "properties": {
+        "moduleKey": { "type": "string", "enum": ["leads", "hiring", "client_communication", "project_management"] },
+        "status": { "type": "string", "enum": ["running", "completed", "failed", "stopped"] },
+        "trigger": { "type": "string", "enum": ["manual_start", "scheduled_tick", "manual_stop", "stop_all"] },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "errorMessage": { "type": "string", "maxLength": 500 },
+        "metricsJson": { "type": "string", "maxLength": 1500 },
+        "startedAt": { "type": "string", "maxLength": 40 },
+        "finishedAt": { "type": "string", "maxLength": 40 },
+        "triggeredByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "moduleKey", "status", "trigger", "summary", "errorMessage",
+        "metricsJson", "startedAt", "finishedAt", "triggeredByUid", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC role assignments. Strictly isolated to owner or CEO."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Sales CRM lead records and outreach preparation queue. Restricted to CEO."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Client accounts and agreement details. Accessible by CEO or owning client."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Creative production projects scoped by CEO, Operations, assigned Editor, or owning Client."
+    },
+    "/aiAgents/{agentId}": {
+      "schema": { "$ref": "#/entities/AiAgent" },
+      "description": "AI agent registry and pause/activate toggle controls. Managed by CEO; single-doc status readable by verified users."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable agency activity and audit logs."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "In-app user notifications scoped strictly by recipientUid or CEO."
+    },
+    "/companySettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Agency configuration, watermark settings, and integration status. Restricted to CEO."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Public contact, quote, and career submissions. Write-only for public, readable only by CEO."
+    },
+    "/agentTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AgentTask" },
+      "description": "Immutable AI agent execution history, token usage, and error logs. Scoped to CEO or triggering user."
+    },
+    "/agentApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/AgentApproval" },
+      "description": "Human-in-the-loop approval queue for sensitive AI agent actions. Only CEO can approve, reject, or execute."
+    },
+    "/researchJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/ResearchJob" },
+      "description": "Manual and scheduled public internet research jobs. Restricted to CEO."
+    },
+    "/researchSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/ResearchSource" },
+      "description": "Raw verified public source URLs and search snippets collected by the Internet Research Engine. Restricted to CEO."
+    },
+    "/prospectResearch/{prospectId}": {
+      "schema": { "$ref": "#/entities/ProspectResearch" },
+      "description": "Client Acquisition Agent discovered business prospects with source URLs and verification status. Restricted to CEO."
+    },
+    "/editorCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/EditorCandidate" },
+      "description": "Editor Recruitment Agent discovered talent profiles from public portfolios. Restricted to CEO."
+    },
+    "/editorApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/EditorApplication" },
+      "description": "Direct editor applications. Write-only for public applicants (stage=submitted); read/manage restricted to CEO."
+    },
+    "/recruitmentActivities/{activityId}": {
+      "schema": { "$ref": "#/entities/RecruitmentActivity" },
+      "description": "Immutable recruitment audit log. Restricted to CEO."
+    },
+    "/outreachMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/OutreachMessage" },
+      "description": "Unified Email (Gmail API) and Instagram Messaging conversation history, AI drafts, CEO approval states, and delivery logs. Strictly restricted to CEO."
+    },
+    "/suppressionList/{suppressionId}": {
+      "schema": { "$ref": "#/entities/SuppressionEntry" },
+      "description": "Unsubscribe and suppression registry blocking outbound messages to opted-out contacts. Strictly restricted to CEO."
+    },
+    "/automationControls/{moduleKey}": {
+      "schema": { "$ref": "#/entities/AutomationControl" },
+      "description": "Persistent CEO-controlled automation switches, daily limits, and counters for leads, hiring, client communication, and project management. Strictly restricted to CEO."
+    },
+    "/automationRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AutomationRun" },
+      "description": "Immutable automation job execution audit logs. Strictly restricted to CEO."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Motionexa OS",
+  "description": "AI-powered creative agency operating system for Motionexa Agency — video editing, short-form content, long-form production, graphic design, and agency operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

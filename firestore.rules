@@ -1,0 +1,1325 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedCeo() {
+      return isVerified() && request.auth.token.email.lower() == 'bbhanu427@gmail.com';
+    }
+
+    function hasRole(targetRole) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == targetRole
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isCeo() {
+      return isBootstrappedCeo() || hasRole('ceo');
+    }
+
+    function isOperations() {
+      return hasRole('operations');
+    }
+
+    function isEditor() {
+      return hasRole('editor');
+    }
+
+    function matchesActorRole(claimedRole) {
+      return (isBootstrappedCeo() && claimedRole == 'ceo')
+        || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == claimedRole
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+        );
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNum(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function canUseAgentSlug(slug) {
+      return isCeo()
+        || (isOperations() && slug in ['project_management', 'notifications'])
+        || (hasRole('client') && slug == 'client_management');
+    }
+
+    function canUseActivityCategory(category) {
+      return isCeo()
+        || (isOperations() && category in ['project', 'agent', 'auth'])
+        || (isEditor() && category in ['project', 'auth'])
+        || (hasRole('client') && category in ['project', 'agent', 'auth']);
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'companyName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'companyName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidStr(data.email, 5, 200)
+        && isValidStr(data.displayName, 1, 120)
+        && data.role in ['ceo', 'operations', 'editor', 'client']
+        && data.status in ['active', 'invited', 'suspended']
+        && isValidStr(data.companyName, 0, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'brandName', 'website', 'instagramUrl', 'businessEmail', 'industry',
+          'contactName', 'leadScore', 'researchNotes', 'outreachStatus', 'outreachChannel',
+          'draftEmailSubject', 'draftEmailBody', 'draftInstagramDm', 'unsubscribed',
+          'lastContactDate', 'nextFollowUpDate', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'website', 'instagramUrl', 'businessEmail', 'industry',
+          'contactName', 'leadScore', 'researchNotes', 'outreachStatus', 'outreachChannel',
+          'draftEmailSubject', 'draftEmailBody', 'draftInstagramDm', 'unsubscribed',
+          'lastContactDate', 'nextFollowUpDate', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.brandName, 1, 140)
+        && isValidStr(data.website, 0, 300)
+        && isValidStr(data.instagramUrl, 0, 300)
+        && isValidStr(data.businessEmail, 0, 200)
+        && isValidStr(data.industry, 0, 100)
+        && isValidStr(data.contactName, 0, 120)
+        && isValidNum(data.leadScore, 0, 100)
+        && isValidStr(data.researchNotes, 0, 2000)
+        && data.outreachStatus in [
+          'NEW', 'RESEARCHED', 'QUALIFIED', 'MESSAGE READY', 'APPROVED',
+          'CONTACTED', 'REPLIED', 'INTERESTED', 'CONVERTED', 'NOT INTERESTED'
+        ]
+        && data.outreachChannel in ['none', 'email', 'instagram', 'both']
+        && isValidStr(data.draftEmailSubject, 0, 200)
+        && isValidStr(data.draftEmailBody, 0, 3000)
+        && isValidStr(data.draftInstagramDm, 0, 1500)
+        && data.unsubscribed is bool
+        && isValidStr(data.lastContactDate, 0, 40)
+        && isValidStr(data.nextFollowUpDate, 0, 40)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'clientName', 'email', 'company', 'serviceRequested',
+          'numberOfVideos', 'videoDuration', 'editingRequirements', 'referenceLinks',
+          'deadline', 'agreedPrice', 'revisionLimit', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'clientName', 'email', 'company', 'serviceRequested',
+          'numberOfVideos', 'videoDuration', 'editingRequirements', 'referenceLinks',
+          'deadline', 'agreedPrice', 'revisionLimit', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && isValidStr(data.clientName, 1, 120)
+        && isValidStr(data.email, 5, 200)
+        && isValidStr(data.company, 1, 140)
+        && data.serviceRequested in [
+          'Video Editing', 'Short-Form Content', 'Long-Form Video',
+          'Graphic Design', 'Content Repurposing', 'Full Retainer'
+        ]
+        && isValidNum(data.numberOfVideos, 0, 1000)
+        && isValidStr(data.videoDuration, 0, 80)
+        && isValidStr(data.editingRequirements, 0, 2000)
+        && isValidStr(data.referenceLinks, 0, 1000)
+        && isValidStr(data.deadline, 0, 40)
+        && isValidNum(data.agreedPrice, 0, 10000000)
+        && isValidNum(data.revisionLimit, 0, 50)
+        && data.status in ['onboarding', 'active', 'paused', 'completed', 'archived']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'projectCode', 'title', 'clientId', 'clientUid', 'clientName', 'editorUid',
+          'serviceType', 'numberOfVideos', 'videoDuration', 'editingRequirements',
+          'referenceLinks', 'rawFootageLinks', 'deadline', 'agreedPrice', 'editorPayout',
+          'revisionLimit', 'revisionsUsed', 'status', 'paymentStatus', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'projectCode', 'title', 'clientId', 'clientUid', 'clientName', 'editorUid',
+          'serviceType', 'numberOfVideos', 'videoDuration', 'editingRequirements',
+          'referenceLinks', 'rawFootageLinks', 'deadline', 'agreedPrice', 'editorPayout',
+          'revisionLimit', 'revisionsUsed', 'status', 'paymentStatus', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.projectCode, 3, 40)
+        && isValidStr(data.title, 1, 160)
+        && isValidId(data.clientId)
+        && isValidId(data.clientUid)
+        && isValidStr(data.clientName, 1, 120)
+        && isValidId(data.editorUid)
+        && data.serviceType in [
+          'Video Editing', 'Short-Form Content', 'Long-Form Video',
+          'Graphic Design', 'Content Repurposing'
+        ]
+        && isValidNum(data.numberOfVideos, 1, 500)
+        && isValidStr(data.videoDuration, 0, 80)
+        && isValidStr(data.editingRequirements, 0, 3000)
+        && isValidStr(data.referenceLinks, 0, 1000)
+        && isValidStr(data.rawFootageLinks, 0, 1000)
+        && isValidStr(data.deadline, 0, 40)
+        && isValidNum(data.agreedPrice, 0, 10000000)
+        && isValidNum(data.editorPayout, 0, 10000000)
+        && isValidNum(data.revisionLimit, 0, 50)
+        && isValidNum(data.revisionsUsed, 0, 50)
+        && data.status in [
+          'NEW', 'PAYMENT PENDING', 'READY FOR ASSIGNMENT', 'ASSIGNED', 'IN PROGRESS',
+          'SUBMITTED', 'QUALITY CHECK', 'REVISION REQUIRED', 'PREVIEW SENT',
+          'CLIENT APPROVAL', 'COMPLETED', 'CANCELLED'
+        ]
+        && data.paymentStatus in ['unpaid', 'pending', 'paid']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiAgent(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'status', 'integrationState', 'description',
+          'tasksCompleted', 'lastActionSummary', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'slug', 'status', 'integrationState', 'description',
+          'tasksCompleted', 'lastActionSummary', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.name, 1, 100)
+        && data.slug in [
+          'sales', 'client_management', 'editor_hiring',
+          'project_management', 'notifications', 'ceo_assistant'
+        ]
+        && data.status in ['active', 'paused', 'disconnected']
+        && data.integrationState in ['stage1_manual_queue', 'disconnected', 'connected']
+        && isValidStr(data.description, 0, 500)
+        && isValidNum(data.tasksCompleted, 0, 1000000)
+        && isValidStr(data.lastActionSummary, 0, 300)
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'actorName', 'actorRole', 'category', 'action', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'actorUid', 'actorName', 'actorRole', 'category', 'action', 'details', 'createdAt'
+        ])
+        && isValidId(data.actorUid)
+        && isValidStr(data.actorName, 1, 120)
+        && data.actorRole in ['ceo', 'operations', 'editor', 'client']
+        && data.category in ['lead', 'client', 'project', 'agent', 'settings', 'auth', 'finance']
+        && isValidStr(data.action, 1, 200)
+        && isValidStr(data.details, 0, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'title', 'message', 'severity', 'read', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUid', 'title', 'message', 'severity', 'read', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.recipientUid)
+        && isValidStr(data.title, 1, 140)
+        && isValidStr(data.message, 1, 500)
+        && data.severity in ['info', 'warning', 'urgent']
+        && data.read is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanySettings(data) {
+      return data.keys().hasAll([
+          'companyName', 'companyEmail', 'watermarkText', 'watermarkPosition',
+          'watermarkOpacity', 'watermarkSize', 'defaultRevisionLimit', 'defaultTurnaroundDays',
+          'monthlyOperatingExpenses', 'currency', 'emailProviderStatus', 'instagramApiStatus',
+          'razorpayStatus', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyName', 'companyEmail', 'watermarkText', 'watermarkPosition',
+          'watermarkOpacity', 'watermarkSize', 'defaultRevisionLimit', 'defaultTurnaroundDays',
+          'monthlyOperatingExpenses', 'currency', 'emailProviderStatus', 'instagramApiStatus',
+          'razorpayStatus', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.companyName, 1, 120)
+        && isValidStr(data.companyEmail, 5, 200)
+        && isValidStr(data.watermarkText, 1, 80)
+        && data.watermarkPosition in ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center']
+        && isValidNum(data.watermarkOpacity, 10, 100)
+        && isValidNum(data.watermarkSize, 12, 72)
+        && isValidNum(data.defaultRevisionLimit, 1, 20)
+        && isValidNum(data.defaultTurnaroundDays, 1, 60)
+        && isValidNum(data.monthlyOperatingExpenses, 0, 10000000)
+        && data.currency in ['USD', 'INR', 'EUR', 'GBP']
+        && data.emailProviderStatus in ['disconnected', 'configured']
+        && data.instagramApiStatus in ['disconnected', 'configured']
+        && data.razorpayStatus in ['disconnected', 'test_mode', 'live']
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'inquiryType', 'fullName', 'email', 'companyOrPortfolio',
+          'serviceOrRole', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'inquiryType', 'fullName', 'email', 'companyOrPortfolio',
+          'serviceOrRole', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.inquiryType in ['contact', 'project_quote', 'career_application']
+        && isValidStr(data.fullName, 2, 120)
+        && isValidStr(data.email, 5, 200)
+        && isValidStr(data.companyOrPortfolio, 0, 300)
+        && isValidStr(data.serviceOrRole, 0, 120)
+        && isValidStr(data.message, 5, 2000)
+        && data.status in ['new', 'reviewed', 'converted', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgentTask(data) {
+      return data.keys().hasAll([
+          'agentSlug', 'actionType', 'status', 'inputSummary', 'outputSummary',
+          'modelUsed', 'promptTokens', 'outputTokens', 'totalTokens', 'durationMs',
+          'attempts', 'errorMessage', 'triggeredByUid', 'triggeredByRole',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'agentSlug', 'actionType', 'status', 'inputSummary', 'outputSummary',
+          'modelUsed', 'promptTokens', 'outputTokens', 'totalTokens', 'durationMs',
+          'attempts', 'errorMessage', 'triggeredByUid', 'triggeredByRole',
+          'createdAt', 'updatedAt'
+        ])
+        && data.agentSlug in [
+          'sales', 'client_management', 'editor_hiring',
+          'project_management', 'notifications', 'ceo_assistant'
+        ]
+        && isValidStr(data.actionType, 1, 80)
+        && data.status in ['completed', 'failed', 'blocked_paused', 'awaiting_approval']
+        && isValidStr(data.inputSummary, 0, 1000)
+        && isValidStr(data.outputSummary, 0, 3000)
+        && isValidStr(data.modelUsed, 1, 80)
+        && isValidNum(data.promptTokens, 0, 10000000)
+        && isValidNum(data.outputTokens, 0, 10000000)
+        && isValidNum(data.totalTokens, 0, 20000000)
+        && isValidNum(data.durationMs, 0, 600000)
+        && isValidNum(data.attempts, 0, 10)
+        && isValidStr(data.errorMessage, 0, 500)
+        && isValidId(data.triggeredByUid)
+        && data.triggeredByRole in ['ceo', 'operations', 'editor', 'client']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgentApproval(data) {
+      return data.keys().hasAll([
+          'agentSlug', 'actionType', 'title', 'summary', 'targetCollection',
+          'targetId', 'payloadPreview', 'status', 'decisionNote',
+          'requestedByUid', 'decidedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'agentSlug', 'actionType', 'title', 'summary', 'targetCollection',
+          'targetId', 'payloadPreview', 'status', 'decisionNote',
+          'requestedByUid', 'decidedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.agentSlug in [
+          'sales', 'client_management', 'editor_hiring',
+          'project_management', 'notifications', 'ceo_assistant'
+        ]
+        && data.actionType in [
+          'send_email_outreach', 'send_instagram_dm', 'approve_editor_hire',
+          'assign_editor', 'create_client_quote', 'release_editor_payout',
+          'release_final_files', 'send_notification_alert'
+        ]
+        && isValidStr(data.title, 1, 160)
+        && isValidStr(data.summary, 1, 1500)
+        && data.targetCollection in [
+          'leads', 'clients', 'projects', 'inquiries', 'notifications', 'users',
+          'prospectResearch', 'editorCandidates', 'editorApplications', 'outreachMessages'
+        ]
+        && isValidId(data.targetId)
+        && isValidStr(data.payloadPreview, 0, 3000)
+        && data.status in ['pending', 'approved', 'rejected', 'executed']
+        && isValidStr(data.decisionNote, 0, 500)
+        && isValidId(data.requestedByUid)
+        && isValidId(data.decidedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchJob(data) {
+      return data.keys().hasAll([
+          'jobType', 'title', 'targetIndustry', 'targetCountry', 'requiredSkills', 'budgetRange',
+          'experienceLevel', 'availabilityRequirement', 'targetQuantity', 'scheduleCadence', 'status',
+          'providerUsed', 'queriesExecuted', 'lastRunAt', 'nextRunAt', 'resultsFoundCount',
+          'duplicatesSkippedCount', 'lastSummary', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jobType', 'title', 'targetIndustry', 'targetCountry', 'requiredSkills', 'budgetRange',
+          'experienceLevel', 'availabilityRequirement', 'targetQuantity', 'scheduleCadence', 'status',
+          'providerUsed', 'queriesExecuted', 'lastRunAt', 'nextRunAt', 'resultsFoundCount',
+          'duplicatesSkippedCount', 'lastSummary', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.jobType in ['client_discovery', 'editor_recruitment']
+        && isValidStr(data.title, 1, 140)
+        && isValidStr(data.targetIndustry, 0, 120)
+        && isValidStr(data.targetCountry, 0, 80)
+        && isValidStr(data.requiredSkills, 0, 300)
+        && isValidStr(data.budgetRange, 0, 100)
+        && isValidStr(data.experienceLevel, 0, 60)
+        && isValidStr(data.availabilityRequirement, 0, 100)
+        && isValidNum(data.targetQuantity, 1, 30)
+        && data.scheduleCadence in ['manual', 'daily', 'weekly']
+        && data.status in ['active', 'paused', 'running', 'completed', 'failed']
+        && isValidStr(data.providerUsed, 0, 80)
+        && isValidStr(data.queriesExecuted, 0, 1500)
+        && isValidStr(data.lastRunAt, 0, 40)
+        && isValidStr(data.nextRunAt, 0, 40)
+        && isValidNum(data.resultsFoundCount, 0, 1000)
+        && isValidNum(data.duplicatesSkippedCount, 0, 1000)
+        && isValidStr(data.lastSummary, 0, 1500)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchSource(data) {
+      return data.keys().hasAll([
+          'jobId', 'jobType', 'queryUsed', 'provider', 'sourceUrl', 'domain',
+          'title', 'snippet', 'publishedDate', 'fetchedAt', 'createdBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'jobId', 'jobType', 'queryUsed', 'provider', 'sourceUrl', 'domain',
+          'title', 'snippet', 'publishedDate', 'fetchedAt', 'createdBy', 'createdAt'
+        ])
+        && isValidId(data.jobId)
+        && data.jobType in ['client_discovery', 'editor_recruitment']
+        && isValidStr(data.queryUsed, 1, 300)
+        && data.provider in ['tavily_free', 'firecrawl_keyless', 'public_open_index', 'gemini_google_search']
+        && isValidStr(data.sourceUrl, 5, 600)
+        && isValidStr(data.domain, 1, 200)
+        && isValidStr(data.title, 0, 240)
+        && isValidStr(data.snippet, 0, 1200)
+        && isValidStr(data.publishedDate, 0, 40)
+        && isValidStr(data.fetchedAt, 0, 40)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProspectResearch(data) {
+      return data.keys().hasAll([
+          'jobId', 'businessName', 'website', 'normalizedDomain', 'industry', 'country',
+          'publicSocialLinks', 'contentOpportunities', 'publicContactEmail', 'contactVerificationStatus',
+          'score', 'scoreCriteriaBreakdown', 'suitabilityReason', 'missingInformation',
+          'draftEmailSubject', 'draftEmailBody', 'draftInstagramDm', 'sourceUrl', 'evidenceSummary',
+          'confidenceLevel', 'aiAssessment', 'researchStatus', 'promotedLeadId', 'researchedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jobId', 'businessName', 'website', 'normalizedDomain', 'industry', 'country',
+          'publicSocialLinks', 'contentOpportunities', 'publicContactEmail', 'contactVerificationStatus',
+          'score', 'scoreCriteriaBreakdown', 'suitabilityReason', 'missingInformation',
+          'draftEmailSubject', 'draftEmailBody', 'draftInstagramDm', 'sourceUrl', 'evidenceSummary',
+          'confidenceLevel', 'aiAssessment', 'researchStatus', 'promotedLeadId', 'researchedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.jobId)
+        && isValidStr(data.businessName, 1, 160)
+        && isValidStr(data.website, 0, 400)
+        && isValidStr(data.normalizedDomain, 0, 200)
+        && isValidStr(data.industry, 0, 120)
+        && isValidStr(data.country, 0, 80)
+        && isValidStr(data.publicSocialLinks, 0, 1000)
+        && isValidStr(data.contentOpportunities, 0, 1500)
+        && isValidStr(data.publicContactEmail, 0, 200)
+        && data.contactVerificationStatus in ['verified_public', 'unverified', 'unavailable']
+        && isValidNum(data.score, 0, 100)
+        && isValidStr(data.scoreCriteriaBreakdown, 0, 1000)
+        && isValidStr(data.suitabilityReason, 0, 1500)
+        && isValidStr(data.missingInformation, 0, 800)
+        && isValidStr(data.draftEmailSubject, 0, 200)
+        && isValidStr(data.draftEmailBody, 0, 3000)
+        && isValidStr(data.draftInstagramDm, 0, 1500)
+        && isValidStr(data.sourceUrl, 5, 600)
+        && isValidStr(data.evidenceSummary, 1, 1500)
+        && data.confidenceLevel in ['high', 'medium', 'low']
+        && isValidStr(data.aiAssessment, 1, 1500)
+        && data.researchStatus in ['new', 'reviewed', 'promoted_to_crm', 'approval_queued', 'archived']
+        && isValidStr(data.promotedLeadId, 0, 128)
+        && isValidStr(data.researchedAt, 0, 40)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEditorCandidate(data) {
+      return data.keys().hasAll([
+          'jobId', 'fullName', 'portfolioUrl', 'normalizedPortfolioKey', 'sourcePlatform',
+          'publicContact', 'contactVerificationStatus', 'verifiedSkills', 'editingStyles',
+          'experienceLevel', 'availability', 'expectedRate', 'score', 'evaluationCriteria',
+          'comparisonNotes', 'recruitmentInviteDraft', 'sourceUrl', 'evidenceSummary',
+          'confidenceLevel', 'aiAssessment', 'researchStatus', 'researchedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'jobId', 'fullName', 'portfolioUrl', 'normalizedPortfolioKey', 'sourcePlatform',
+          'publicContact', 'contactVerificationStatus', 'verifiedSkills', 'editingStyles',
+          'experienceLevel', 'availability', 'expectedRate', 'score', 'evaluationCriteria',
+          'comparisonNotes', 'recruitmentInviteDraft', 'sourceUrl', 'evidenceSummary',
+          'confidenceLevel', 'aiAssessment', 'researchStatus', 'researchedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.jobId)
+        && isValidStr(data.fullName, 1, 140)
+        && isValidStr(data.portfolioUrl, 5, 600)
+        && isValidStr(data.normalizedPortfolioKey, 1, 240)
+        && isValidStr(data.sourcePlatform, 1, 80)
+        && isValidStr(data.publicContact, 0, 200)
+        && data.contactVerificationStatus in ['verified_public', 'unverified', 'unavailable']
+        && isValidStr(data.verifiedSkills, 0, 600)
+        && isValidStr(data.editingStyles, 0, 600)
+        && isValidStr(data.experienceLevel, 0, 80)
+        && isValidStr(data.availability, 0, 120)
+        && isValidStr(data.expectedRate, 0, 120)
+        && isValidNum(data.score, 0, 100)
+        && isValidStr(data.evaluationCriteria, 0, 1200)
+        && isValidStr(data.comparisonNotes, 0, 1500)
+        && isValidStr(data.recruitmentInviteDraft, 0, 2500)
+        && isValidStr(data.sourceUrl, 5, 600)
+        && isValidStr(data.evidenceSummary, 1, 1500)
+        && data.confidenceLevel in ['high', 'medium', 'low']
+        && isValidStr(data.aiAssessment, 1, 1500)
+        && data.researchStatus in [
+          'discovered', 'shortlisted', 'invited', 'applied', 'interview',
+          'test_edit', 'approval_queued', 'approved_for_hire', 'rejected'
+        ]
+        && isValidStr(data.researchedAt, 0, 40)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEditorApplication(data) {
+      return data.keys().hasAll([
+          'candidateId', 'fullName', 'email', 'portfolioUrl', 'showreelUrl', 'softwareSkills',
+          'editingStyles', 'yearsExperience', 'availabilityHoursPerWeek', 'expectedRate',
+          'timezone', 'notes', 'stage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'candidateId', 'fullName', 'email', 'portfolioUrl', 'showreelUrl', 'softwareSkills',
+          'editingStyles', 'yearsExperience', 'availabilityHoursPerWeek', 'expectedRate',
+          'timezone', 'notes', 'stage', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.candidateId, 0, 128)
+        && isValidStr(data.fullName, 2, 120)
+        && isValidStr(data.email, 5, 200)
+        && isValidStr(data.portfolioUrl, 5, 400)
+        && isValidStr(data.showreelUrl, 0, 400)
+        && isValidStr(data.softwareSkills, 2, 400)
+        && isValidStr(data.editingStyles, 2, 400)
+        && isValidNum(data.yearsExperience, 0, 60)
+        && isValidNum(data.availabilityHoursPerWeek, 1, 100)
+        && isValidStr(data.expectedRate, 1, 100)
+        && isValidStr(data.timezone, 0, 80)
+        && isValidStr(data.notes, 0, 2000)
+        && data.stage in ['submitted', 'screening', 'test_edit', 'interview', 'recommended', 'hired', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecruitmentActivity(data) {
+      return data.keys().hasAll([
+          'candidateId', 'applicationId', 'actorUid', 'actorName', 'actorRole',
+          'eventType', 'summary', 'sourceUrl', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'candidateId', 'applicationId', 'actorUid', 'actorName', 'actorRole',
+          'eventType', 'summary', 'sourceUrl', 'createdAt'
+        ])
+        && isValidStr(data.candidateId, 0, 128)
+        && isValidStr(data.applicationId, 0, 128)
+        && isValidId(data.actorUid)
+        && isValidStr(data.actorName, 1, 120)
+        && data.actorRole in ['ceo', 'operations', 'editor', 'client']
+        && data.eventType in [
+          'discovery', 'shortlisted', 'invite_drafted', 'application_received',
+          'test_edit', 'interview', 'approval_queued', 'approved', 'rejected'
+        ]
+        && isValidStr(data.summary, 1, 500)
+        && isValidStr(data.sourceUrl, 0, 600)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOutreachMessage(data) {
+      return data.keys().hasAll([
+          'channel', 'direction', 'status', 'threadId', 'providerMessageId',
+          'fromAddress', 'toAddress', 'recipientName', 'subject', 'body',
+          'linkedEntityType', 'linkedEntityId', 'linkedEntityLabel',
+          'approvalStatus', 'approvedByUid', 'idempotencyKey', 'aiGenerated',
+          'followUpDueDate', 'windowExpiresAt', 'errorMessage', 'sentOrReceivedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'channel', 'direction', 'status', 'threadId', 'providerMessageId',
+          'fromAddress', 'toAddress', 'recipientName', 'subject', 'body',
+          'linkedEntityType', 'linkedEntityId', 'linkedEntityLabel',
+          'approvalStatus', 'approvedByUid', 'idempotencyKey', 'aiGenerated',
+          'followUpDueDate', 'windowExpiresAt', 'errorMessage', 'sentOrReceivedAt',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.channel in ['email', 'instagram']
+        && data.direction in ['outbound', 'inbound']
+        && data.status in [
+          'draft', 'pending_approval', 'approved', 'sent',
+          'delivered', 'replied', 'failed', 'received', 'suppressed'
+        ]
+        && isValidStr(data.threadId, 0, 160)
+        && isValidStr(data.providerMessageId, 0, 200)
+        && isValidStr(data.fromAddress, 0, 200)
+        && isValidStr(data.toAddress, 0, 200)
+        && isValidStr(data.recipientName, 0, 140)
+        && isValidStr(data.subject, 0, 240)
+        && isValidStr(data.body, 0, 4000)
+        && data.linkedEntityType in ['none', 'lead', 'client', 'editor_candidate', 'editor_application']
+        && isValidStr(data.linkedEntityId, 0, 128)
+        && isValidStr(data.linkedEntityLabel, 0, 160)
+        && data.approvalStatus in ['not_required', 'pending', 'approved', 'rejected']
+        && isValidId(data.approvedByUid)
+        && isValidStr(data.idempotencyKey, 0, 128)
+        && data.aiGenerated is bool
+        && isValidStr(data.followUpDueDate, 0, 40)
+        && isValidStr(data.windowExpiresAt, 0, 40)
+        && isValidStr(data.errorMessage, 0, 500)
+        && isValidStr(data.sentOrReceivedAt, 0, 40)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSuppressionEntry(data) {
+      return data.keys().hasAll([
+          'channel', 'identifier', 'reason', 'notes', 'addedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'channel', 'identifier', 'reason', 'notes', 'addedByUid', 'createdAt'
+        ])
+        && data.channel in ['email', 'instagram', 'all']
+        && isValidStr(data.identifier, 2, 200)
+        && data.reason in ['unsubscribe_reply', 'manual_ceo', 'bounce', 'platform_restriction']
+        && isValidStr(data.notes, 0, 400)
+        && isValidId(data.addedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAutomationControl(data) {
+      return data.keys().hasAll([
+          'moduleKey', 'status', 'enabled', 'autoSendGmail', 'allowInstagramReplies',
+          'dailyResearchLimit', 'dailyOutreachLimit', 'minQualifyScore', 'intervalMinutes',
+          'targetIndustry', 'targetCountry', 'requiredSkills', 'lastRunAt', 'nextRunAt',
+          'lastSummary', 'lastError', 'leadsDiscovered', 'qualifiedLeadsAdded',
+          'outreachSent', 'repliesReceived', 'editorsDiscovered', 'applicationsReceived',
+          'failedTasksCount', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'moduleKey', 'status', 'enabled', 'autoSendGmail', 'allowInstagramReplies',
+          'dailyResearchLimit', 'dailyOutreachLimit', 'minQualifyScore', 'intervalMinutes',
+          'targetIndustry', 'targetCountry', 'requiredSkills', 'lastRunAt', 'nextRunAt',
+          'lastSummary', 'lastError', 'leadsDiscovered', 'qualifiedLeadsAdded',
+          'outreachSent', 'repliesReceived', 'editorsDiscovered', 'applicationsReceived',
+          'failedTasksCount', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.moduleKey in ['leads', 'hiring', 'client_communication', 'project_management']
+        && data.status in ['OFF', 'STARTING', 'RUNNING']
+        && data.enabled is bool
+        && data.autoSendGmail is bool
+        && data.allowInstagramReplies is bool
+        && data.dailyResearchLimit is number && data.dailyResearchLimit >= 1 && data.dailyResearchLimit <= 20
+        && data.dailyOutreachLimit is number && data.dailyOutreachLimit >= 1 && data.dailyOutreachLimit <= 50
+        && data.minQualifyScore is number && data.minQualifyScore >= 0 && data.minQualifyScore <= 100
+        && data.intervalMinutes is number && data.intervalMinutes >= 15 && data.intervalMinutes <= 1440
+        && isValidStr(data.targetIndustry, 0, 120)
+        && isValidStr(data.targetCountry, 0, 80)
+        && isValidStr(data.requiredSkills, 0, 300)
+        && isValidStr(data.lastRunAt, 0, 40)
+        && isValidStr(data.nextRunAt, 0, 40)
+        && isValidStr(data.lastSummary, 0, 1000)
+        && isValidStr(data.lastError, 0, 500)
+        && data.leadsDiscovered is number && data.leadsDiscovered >= 0 && data.leadsDiscovered <= 1000000
+        && data.qualifiedLeadsAdded is number && data.qualifiedLeadsAdded >= 0 && data.qualifiedLeadsAdded <= 1000000
+        && data.outreachSent is number && data.outreachSent >= 0 && data.outreachSent <= 1000000
+        && data.repliesReceived is number && data.repliesReceived >= 0 && data.repliesReceived <= 1000000
+        && data.editorsDiscovered is number && data.editorsDiscovered >= 0 && data.editorsDiscovered <= 1000000
+        && data.applicationsReceived is number && data.applicationsReceived >= 0 && data.applicationsReceived <= 1000000
+        && data.failedTasksCount is number && data.failedTasksCount >= 0 && data.failedTasksCount <= 1000000
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRun(data) {
+      return data.keys().hasAll([
+          'moduleKey', 'status', 'trigger', 'summary', 'errorMessage',
+          'metricsJson', 'startedAt', 'finishedAt', 'triggeredByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'moduleKey', 'status', 'trigger', 'summary', 'errorMessage',
+          'metricsJson', 'startedAt', 'finishedAt', 'triggeredByUid', 'createdAt'
+        ])
+        && data.moduleKey in ['leads', 'hiring', 'client_communication', 'project_management']
+        && data.status in ['running', 'completed', 'failed', 'stopped']
+        && data.trigger in ['manual_start', 'scheduled_tick', 'manual_stop', 'stop_all']
+        && isValidStr(data.summary, 0, 1000)
+        && isValidStr(data.errorMessage, 0, 500)
+        && isValidStr(data.metricsJson, 0, 1500)
+        && isValidStr(data.startedAt, 0, 40)
+        && isValidStr(data.finishedAt, 0, 40)
+        && isValidId(data.triggeredByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Users & RBAC (Strict PII Isolation & Anti-Privilege-Escalation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isCeo());
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && isBootstrappedCeo() && incoming().role == 'ceo' && incoming().status == 'active') ||
+          (isOwner(userId) && incoming().role == 'client' && incoming().status == 'active' && incoming().email == request.auth.token.email) ||
+          isCeo()
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'updatedAt'])) ||
+          (isCeo() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'role', 'status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isCeo() && request.auth.uid != userId;
+    }
+
+    // Leads CRM (CEO Exclusive + Terminal State Gate)
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().outreachStatus != 'CONVERTED' || isCeo())
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'website', 'instagramUrl', 'businessEmail', 'industry',
+          'contactName', 'leadScore', 'researchNotes', 'outreachStatus', 'outreachChannel',
+          'draftEmailSubject', 'draftEmailBody', 'draftInstagramDm', 'unsubscribed',
+          'lastContactDate', 'nextFollowUpDate', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(leadId) && isCeo();
+    }
+
+    // Clients (CEO Full Access; Owning Client Read-Only)
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId) && (isCeo() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isCeo() || (isVerified() && existing().ownerUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(clientId)
+        && isValidClient(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(clientId)
+        && isValidClient(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerUid', 'clientName', 'email', 'company', 'serviceRequested',
+          'numberOfVideos', 'videoDuration', 'editingRequirements', 'referenceLinks',
+          'deadline', 'agreedPrice', 'revisionLimit', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(clientId) && isCeo();
+    }
+
+    // Projects (Multi-Role Scoped + Terminal State Locking)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        isCeo()
+        || isOperations()
+        || (isVerified() && existing().clientUid == request.auth.uid)
+        || (isVerified() && existing().editorUid == request.auth.uid)
+      );
+
+      allow list: if isCeo()
+        || isOperations()
+        || (isVerified() && existing().clientUid == request.auth.uid)
+        || (isVerified() && existing().editorUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isCeo() && (incoming().status != 'COMPLETED' || incoming().paymentStatus == 'paid')) ||
+          (
+            hasRole('client')
+            && incoming().clientUid == request.auth.uid
+            && incoming().editorUid == 'unassigned'
+            && incoming().status == 'NEW'
+            && incoming().paymentStatus == 'unpaid'
+            && incoming().agreedPrice == 0
+            && incoming().editorPayout == 0
+            && incoming().revisionsUsed == 0
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isCeo()
+            && (incoming().status != 'COMPLETED' || incoming().paymentStatus == 'paid')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'projectCode', 'title', 'clientId', 'clientUid', 'clientName', 'editorUid',
+              'serviceType', 'numberOfVideos', 'videoDuration', 'editingRequirements',
+              'referenceLinks', 'rawFootageLinks', 'deadline', 'agreedPrice', 'editorPayout',
+              'revisionLimit', 'revisionsUsed', 'status', 'paymentStatus', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOperations()
+            && !(existing().status in ['COMPLETED', 'CANCELLED'])
+            && incoming().status in [
+              'NEW', 'PAYMENT PENDING', 'READY FOR ASSIGNMENT', 'ASSIGNED', 'IN PROGRESS',
+              'SUBMITTED', 'QUALITY CHECK', 'REVISION REQUIRED', 'PREVIEW SENT', 'CLIENT APPROVAL'
+            ]
+            && incoming().clientUid == existing().clientUid
+            && incoming().agreedPrice == existing().agreedPrice
+            && incoming().editorPayout == existing().editorPayout
+            && incoming().paymentStatus == existing().paymentStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly(['editorUid', 'status', 'revisionsUsed', 'updatedAt'])
+          ) ||
+          (
+            isEditor()
+            && existing().editorUid == request.auth.uid
+            && !(existing().status in ['COMPLETED', 'CANCELLED'])
+            && incoming().status in ['IN PROGRESS', 'SUBMITTED']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(projectId) && isCeo();
+    }
+
+    // AI Agents Control Registry (CEO Managed; verified single-doc status lookup allowed for server pause checks)
+    match /aiAgents/{agentId} {
+      allow get: if isValidId(agentId) && isVerified();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(agentId)
+        && isValidAiAgent(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(agentId)
+        && isValidAiAgent(incoming())
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'status', 'integrationState', 'description',
+          'tasksCompleted', 'lastActionSummary', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(agentId) && isCeo();
+    }
+
+    // Activity Logs (Append-only with verified actorRole; readable only by CEO)
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && matchesActorRole(incoming().actorRole)
+        && canUseActivityCategory(incoming().category)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(logId) && isCeo();
+    }
+
+    // Notifications (Scoped to Recipient or CEO)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isCeo() || (isVerified() && existing().recipientUid == request.auth.uid));
+      allow list: if isCeo() || (isVerified() && existing().recipientUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isCeo() || isOperations());
+
+      allow update: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().recipientUid == existing().recipientUid
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().recipientUid) && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])) ||
+          (isCeo() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'severity', 'read', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(notificationId) && isCeo();
+    }
+
+    // Company Settings (CEO Exclusive)
+    match /companySettings/{settingId} {
+      allow get: if isValidId(settingId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(settingId)
+        && isValidCompanySettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(settingId)
+        && isValidCompanySettings(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'companyEmail', 'watermarkText', 'watermarkPosition',
+          'watermarkOpacity', 'watermarkSize', 'defaultRevisionLimit', 'defaultTurnaroundDays',
+          'monthlyOperatingExpenses', 'currency', 'emailProviderStatus', 'instagramApiStatus',
+          'razorpayStatus', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Public Website Inquiries (Write-only for public visitors, CEO-only read/manage)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(inquiryId) && isCeo();
+    }
+
+    // AI Agent Task Execution History (Immutable audit trail; CEO sees all, users see own triggered tasks)
+    match /agentTasks/{taskId} {
+      allow get: if isValidId(taskId) && (isCeo() || (isVerified() && existing().triggeredByUid == request.auth.uid));
+      allow list: if isCeo() || (isVerified() && existing().triggeredByUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(taskId)
+        && isValidAgentTask(incoming())
+        && incoming().triggeredByUid == request.auth.uid
+        && matchesActorRole(incoming().triggeredByRole)
+        && canUseAgentSlug(incoming().agentSlug)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(taskId) && isCeo();
+    }
+
+    // AI Agent Human-in-the-Loop Approvals (Only CEO can approve, reject, or mark executed; terminal state locked)
+    match /agentApprovals/{approvalId} {
+      allow get: if isValidId(approvalId) && (isCeo() || (isVerified() && existing().requestedByUid == request.auth.uid));
+      allow list: if isCeo() || (isVerified() && existing().requestedByUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(approvalId)
+        && isValidAgentApproval(incoming())
+        && incoming().requestedByUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().decidedByUid == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isCeo()
+          || (
+            isOperations()
+            && incoming().agentSlug == 'project_management'
+            && incoming().actionType in ['assign_editor', 'release_final_files']
+            && incoming().targetCollection == 'projects'
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(approvalId)
+        && isValidAgentApproval(incoming())
+        && incoming().requestedByUid == existing().requestedByUid
+        && incoming().agentSlug == existing().agentSlug
+        && incoming().actionType == existing().actionType
+        && incoming().targetCollection == existing().targetCollection
+        && incoming().targetId == existing().targetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && (
+          (existing().status == 'pending' && incoming().status in ['approved', 'rejected']) ||
+          (existing().status == 'approved' && incoming().status in ['executed', 'rejected'])
+        )
+        && incoming().decidedByUid == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'decisionNote', 'decidedByUid', 'updatedAt']);
+
+      allow delete: if isValidId(approvalId) && isCeo();
+    }
+
+    // Internet Research Jobs (CEO Exclusive)
+    match /researchJobs/{jobId} {
+      allow get: if isValidId(jobId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(jobId)
+        && isValidResearchJob(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(jobId)
+        && isValidResearchJob(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'targetIndustry', 'targetCountry', 'requiredSkills', 'budgetRange',
+          'experienceLevel', 'availabilityRequirement', 'targetQuantity', 'scheduleCadence',
+          'status', 'providerUsed', 'queriesExecuted', 'lastRunAt', 'nextRunAt',
+          'resultsFoundCount', 'duplicatesSkippedCount', 'lastSummary', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(jobId) && isCeo();
+    }
+
+    // Raw Verified Public Research Sources (CEO Exclusive; append-only)
+    match /researchSources/{sourceId} {
+      allow get: if isValidId(sourceId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(sourceId)
+        && isValidResearchSource(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isCeo();
+
+      allow update: if false;
+      allow delete: if isValidId(sourceId) && isCeo();
+    }
+
+    // Discovered Client Prospects (CEO Exclusive)
+    match /prospectResearch/{prospectId} {
+      allow get: if isValidId(prospectId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(prospectId)
+        && isValidProspectResearch(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(prospectId)
+        && isValidProspectResearch(incoming())
+        && incoming().jobId == existing().jobId
+        && incoming().sourceUrl == existing().sourceUrl
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publicContactEmail', 'contactVerificationStatus', 'draftEmailSubject',
+          'draftEmailBody', 'draftInstagramDm', 'researchStatus', 'promotedLeadId', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(prospectId) && isCeo();
+    }
+
+    // Discovered Editor Candidates (CEO Exclusive)
+    match /editorCandidates/{candidateId} {
+      allow get: if isValidId(candidateId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(candidateId)
+        && isValidEditorCandidate(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(candidateId)
+        && isValidEditorCandidate(incoming())
+        && incoming().jobId == existing().jobId
+        && incoming().sourceUrl == existing().sourceUrl
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publicContact', 'contactVerificationStatus', 'availability', 'expectedRate',
+          'recruitmentInviteDraft', 'comparisonNotes', 'researchStatus', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(candidateId) && isCeo();
+    }
+
+    // Dedicated Editor Recruitment Applications (Write-only for public applicants; CEO-only read/manage)
+    match /editorApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isValidId(applicationId)
+        && isValidEditorApplication(incoming())
+        && incoming().stage == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(applicationId)
+        && isValidEditorApplication(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'notes', 'updatedAt']);
+
+      allow delete: if isValidId(applicationId) && isCeo();
+    }
+
+    // Immutable Recruitment Activity Audit Trail (CEO Exclusive)
+    match /recruitmentActivities/{activityId} {
+      allow get: if isValidId(activityId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(activityId)
+        && isValidRecruitmentActivity(incoming())
+        && incoming().actorUid == request.auth.uid
+        && matchesActorRole(incoming().actorRole)
+        && incoming().createdAt == request.time
+        && isCeo();
+
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isCeo();
+    }
+
+    // Unified Outreach Workspace Messages & Drafts (CEO Exclusive; Editors & Clients strictly blocked)
+    match /outreachMessages/{messageId} {
+      allow get: if isValidId(messageId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(messageId)
+        && isValidOutreachMessage(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(messageId)
+        && isValidOutreachMessage(incoming())
+        && incoming().channel == existing().channel
+        && incoming().direction == existing().direction
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'threadId', 'providerMessageId', 'toAddress', 'recipientName',
+          'subject', 'body', 'linkedEntityType', 'linkedEntityId', 'linkedEntityLabel',
+          'approvalStatus', 'approvedByUid', 'followUpDueDate', 'windowExpiresAt',
+          'errorMessage', 'sentOrReceivedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(messageId) && isCeo();
+    }
+
+    // Unsubscribe & Suppression List (CEO Exclusive)
+    match /suppressionList/{suppressionId} {
+      allow get: if isValidId(suppressionId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(suppressionId)
+        && isValidSuppressionEntry(incoming())
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isCeo();
+
+      allow update: if false;
+      allow delete: if isValidId(suppressionId) && isCeo();
+    }
+
+    // Persistent Manual Automation Controls (CEO Exclusive; defaults to OFF)
+    match /automationControls/{moduleKey} {
+      allow get: if isValidId(moduleKey) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(moduleKey)
+        && isValidAutomationControl(incoming())
+        && incoming().moduleKey == moduleKey
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isCeo();
+
+      allow update: if isVerified()
+        && isValidId(moduleKey)
+        && isValidAutomationControl(incoming())
+        && incoming().moduleKey == existing().moduleKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isCeo()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'enabled', 'autoSendGmail', 'allowInstagramReplies',
+          'dailyResearchLimit', 'dailyOutreachLimit', 'minQualifyScore', 'intervalMinutes',
+          'targetIndustry', 'targetCountry', 'requiredSkills', 'lastRunAt', 'nextRunAt',
+          'lastSummary', 'lastError', 'leadsDiscovered', 'qualifiedLeadsAdded',
+          'outreachSent', 'repliesReceived', 'editorsDiscovered', 'applicationsReceived',
+          'failedTasksCount', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Immutable Automation Execution Audit Trail (CEO Exclusive)
+    match /automationRuns/{runId} {
+      allow get: if isValidId(runId) && isCeo();
+      allow list: if isCeo();
+
+      allow create: if isVerified()
+        && isValidId(runId)
+        && isValidAutomationRun(incoming())
+        && incoming().triggeredByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isCeo();
+
+      allow update: if false;
+      allow delete: if isValidId(runId) && isCeo();
+    }
+  }
+}
